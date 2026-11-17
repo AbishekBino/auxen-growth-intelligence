@@ -1,0 +1,5 @@
+pyproject.toml
+src/auxen_growth.egg-info/PKG-INFO
+src/auxen_growth.egg-info/SOURCES.txt
+src/auxen_growth.egg-info/dependency_links.txt
+src/auxen_growth.egg-info/top_level.txt
