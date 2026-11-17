@@ -1,0 +1,10 @@
+# Small-n gates. A module prints "insufficient data" when its gate fails.
+# These are heuristics. You may edit them; record any change in docs/assumptions.md.
+comparison_min_n: 10
+alert_min_n: 10
+rfm_min_clients: 100
+ltv_min_clients: 30
+forecast_min_months: 24
+yoy_min_months: 13
+ml_min_leads: 200
+ml_min_wins: 40
