@@ -1,0 +1,12 @@
+# source -> channel_group. Dashboards use the group to show 5 to 7 channels instead of 10 sources.
+# This grouping is an assumption (see docs/assumptions.md). Edit it if you disagree.
+instagram_organic: social
+instagram_dm: social
+linkedin: social
+whatsapp: messaging
+referral: referral
+college_network: referral
+marketplace_freelance: marketplace
+website_form: website
+cold_outreach: outbound
+other: other

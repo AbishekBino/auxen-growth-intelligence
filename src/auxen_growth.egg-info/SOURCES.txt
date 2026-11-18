@@ -1,5 +1,12 @@
 pyproject.toml
+src/auxen_growth/config.py
+src/auxen_growth/db.py
+src/auxen_growth/gates.py
+src/auxen_growth/pipeline.py
 src/auxen_growth.egg-info/PKG-INFO
 src/auxen_growth.egg-info/SOURCES.txt
 src/auxen_growth.egg-info/dependency_links.txt
 src/auxen_growth.egg-info/top_level.txt
+src/auxen_growth/ingest/contracts.py
+tests/test_stage2.py
+tests/test_stage3.py

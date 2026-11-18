@@ -1,0 +1,36 @@
+# Assumptions and decisions log
+
+Every number in this project rests on the choices below. If you change one, add a row to the change log at the bottom.
+
+## Fixed by the project design
+- Auxen money is in INR. Times are `Asia/Kolkata`. The financial year runs April to March.
+- Retail data (UCI Online Retail II) is in GBP and uses calendar months. It is never mixed with Auxen numbers.
+- Funnel stages: `lead` then `qualified` then `proposal` then `won`. The other end state is `lost`.
+- Booked revenue (time series) is grouped by project `start_date`. Cohort revenue (funnel) is grouped by lead `created_date`. Every chart says which one it uses.
+- Internal hourly rate is 500 INR (`INTERNAL_HOURLY_RATE_INR` in `.env`). It is an assumption and is shown in every cost footnote.
+
+## Small-n gates (rules of thumb, editable in `config/gates.yaml`)
+A module shows "insufficient data" instead of numbers when its gate fails.
+
+| Gate | Value | Meaning |
+|---|---|---|
+| comparison_min_n | 10 | rows needed in each group before comparing groups |
+| alert_min_n | 10 | rows needed before a KPI alert can fire |
+| rfm_min_clients | 100 | clients needed for RFM segments |
+| ltv_min_clients | 30 | clients needed for lifetime value |
+| forecast_min_months | 24 | complete months needed to forecast |
+| yoy_min_months | 13 | months needed for year-on-year |
+| ml_min_leads | 200 | leads needed for a model |
+| ml_min_wins | 40 | won leads needed for a model |
+
+## My own choices (not in the design, so check them)
+- `config/channels.yaml` groups the 10 lead sources into 7 channel groups: social, messaging, referral, marketplace, website, outbound, other. This is a judgement call and is easy to change.
+- `publish_datetime` is written as `YYYY-MM-DD HH:MM` in IST on a 24-hour clock.
+
+## To verify when the retail data arrives (Stage 5)
+- Licence of the UCI Online Retail II dataset.
+- File format and sheets, column names, row count (about 1.07 million) and date range (Dec 2009 to Dec 2011).
+
+## Change log
+| Date | What changed | Why |
+|---|---|---|
