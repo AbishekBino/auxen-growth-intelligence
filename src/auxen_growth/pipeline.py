@@ -8,6 +8,7 @@ from sqlalchemy import text
 from . import db
 from .config import ROOT
 from .gates import load_gates
+from .ingest import auxen_files
 
 log = logging.getLogger("auxen_growth")
 
@@ -43,9 +44,17 @@ def not_built(stage: int):
     return _step
 
 
+def ingest_auxen(run_id: int) -> StepResult:
+    summary = auxen_files.ingest_all(run_id)
+    if summary.aborted:
+        others = "; ".join(r.describe() for r in summary.results if r.status != "missing")
+        raise auxen_files.IngestError(" | ".join(summary.aborted) + (f"  (other files: {others})" if others else ""))
+    return StepResult(summary.status, summary.counts, summary.message)
+
+
 # Real steps replace the not_built() lines as we build them in later stages.
 STEPS = {
-    "ingest-auxen": not_built(4),
+    "ingest-auxen": ingest_auxen,
     "ingest-retail": not_built(5),
     "build-marts": not_built(7),
     "dq": not_built(8),
