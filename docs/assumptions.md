@@ -27,9 +27,16 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - `config/channels.yaml` groups the 10 lead sources into 7 channel groups: social, messaging, referral, marketplace, website, outbound, other. This is a judgement call and is easy to change.
 - `publish_datetime` is written as `YYYY-MM-DD HH:MM` in IST on a 24-hour clock.
 
-## To verify when the retail data arrives (Stage 5)
-- Licence of the UCI Online Retail II dataset.
-- File format and sheets, column names, row count (about 1.07 million) and date range (Dec 2009 to Dec 2011).
+## Retail data (verified 21 Nov 2026 on the UCI page)
+- Licence CC BY 4.0: credit the author (Chen, D. 2012, https://doi.org/10.24432/C5CG6D) in the README and case study.
+- UCI lists one file, `online_retail_II.xlsx` (43.5 MB), 1,067,371 lines, 1 Dec 2009 to 9 Dec 2011, GBP.
+- Sheet layout is confirmed from your own load: see `docs/retail_profile.md`.
+
+## Retail cleaning choices (mine, editable in `sql/03a_stg_retail_lines.sql`)
+- Cancellation = invoice number starts with C (upper or lower case).
+- A missing stock code or missing price counts as non-product or invalid price.
+- Lines without a customer id stay in revenue and product analysis and leave customer analysis.
+- Retail staging lives in `sql/03a_stg_retail_lines.sql` (rebuilt each load). Auxen staging views go in `sql/03_staging.sql` in Stage 6.
 
 ## Change log
 | Date | What changed | Why |

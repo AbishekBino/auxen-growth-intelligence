@@ -1,0 +1,16 @@
+# Which column in the retail file feeds which field. Each field lists the header names we accept
+# (matching ignores upper/lower case and spaces at the ends). First match wins.
+# To use a different retail dataset, add its header names here.
+columns:
+  invoice_no: [Invoice, InvoiceNo]
+  stock_code: [StockCode]
+  description: [Description]
+  quantity: [Quantity]
+  invoice_ts: [InvoiceDate]
+  unit_price: [Price, UnitPrice]
+  customer_id: [Customer ID, CustomerID]
+  country: [Country]
+
+# Only used when dates in a CSV file are TEXT. Excel files already hold real dates.
+# null means ISO style (2010-12-01 08:26:00). For month/day/year text write "%m/%d/%Y %H:%M".
+invoice_ts_format: null

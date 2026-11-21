@@ -8,7 +8,7 @@ from sqlalchemy import text
 from . import db
 from .config import ROOT
 from .gates import load_gates
-from .ingest import auxen_files
+from .ingest import auxen_files, retail
 
 log = logging.getLogger("auxen_growth")
 
@@ -51,11 +51,15 @@ def ingest_auxen(run_id: int) -> StepResult:
         raise auxen_files.IngestError(" | ".join(summary.aborted) + (f"  (other files: {others})" if others else ""))
     return StepResult(summary.status, summary.counts, summary.message)
 
+def ingest_retail(run_id: int) -> StepResult:
+    result = retail.ingest_retail(run_id)
+    status = "success" if result.status == "loaded" else "skipped"
+    return StepResult(status, result.counts, result.message)
 
 # Real steps replace the not_built() lines as we build them in later stages.
 STEPS = {
     "ingest-auxen": ingest_auxen,
-    "ingest-retail": not_built(5),
+    "ingest-retail": ingest_retail,
     "build-marts": not_built(7),
     "dq": not_built(8),
     "kpi-alerts": not_built(14),
