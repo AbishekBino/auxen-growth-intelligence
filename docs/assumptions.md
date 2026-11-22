@@ -24,7 +24,17 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 | ml_min_wins | 40 | won leads needed for a model |
 
 ## My own choices (not in the design, so check them)
-- `config/channels.yaml` groups the 10 lead sources into 7 channel groups: social, messaging, referral, marketplace, website, outbound, other. This is a judgement call and is easy to change.
+- `config/channels.yaml` groups the 10 lead sources into 7 groups (social_organic, direct_message, referral, marketplace, outbound, web, other) and `config/services.yaml` groups the 7 services into 4 families (engineering, design, data_ai, other). Both are judgement calls and easy to change.
+
+## Warehouse choices (Stage 6, mine, so check them)
+- Every build-marts run rebuilds all mart tables from scratch. Keys are numbered in code order, so the same data gives the same keys.
+- A project whose service text is not one of the 7 service words (for example `Instagram Handling`) is counted under service `other`; the original text is kept in `fact_project.service_type`.
+- Unknown costs stay unknown: no cost row, or an all-empty cost row, gives NULL profit, never zero cost.
+- `acquisition_cost_proxy_inr` = effort hours x hourly rate + ad spend. Missing hours count as 0, and `effort_hours_recorded` says whether they were filled in.
+- Post rates are fractions of reach: `save_share_rate` = (saves + shares) / reach, `like_rate` = likes / reach, `comment_rate` = comments / reach. The blueprint names these metrics but gives no formulas.
+- `effective_hourly_rate_inr` = revenue / actual hours. `hours_error_pct` = (actual - estimated) / estimated x 100.
+- `dim_client.first_won_date` = the first won lead's outcome date, or the first project start if the client has no lead. `is_repeat` means 2 or more projects.
+- Retail: the first order date is the first SALE line; a line with no country is shown as `Unknown`; only classes sale and return reach the facts.
 - `publish_datetime` is written as `YYYY-MM-DD HH:MM` in IST on a 24-hour clock.
 
 ## Retail data (verified 21 Nov 2026 on the UCI page)

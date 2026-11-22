@@ -1,0 +1,9 @@
+# service code -> service family. Used to group services on dashboards.
+# This grouping is a judgement call (see docs/assumptions.md). Edit it if you disagree.
+web_dev: engineering
+app_dev: engineering
+ui_ux: design
+graphic_design: design
+ai_automation: data_ai
+data_dashboard: data_ai
+other: other
