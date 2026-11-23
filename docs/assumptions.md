@@ -51,3 +51,14 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 ## Change log
 | Date | What changed | Why |
 |---|---|---|
+
+## View definitions (Stage 7, mine, so check them)
+- Stage conversion: entered_from = leads that reached the earlier stage; reached_to = those that ALSO reached the next stage.
+- Cycle time (median days to qualify, propose, close) uses WON leads only.
+- Channel scorecard: cost columns are empty when no acquisition cost was recorded at all. A new-client win is the first won lead of a client.
+- Service profitability: revenue_inr covers all projects, but margin and ROI use only projects with recorded costs.
+- Cohort win rate shows the 30, 60 or 90 day figure only when the whole cohort has had that long (month end plus N days has passed in the data).
+- v_content_performance groups by post format. v_post_to_lead_link counts Instagram-sourced leads created in the 7 days from each post's publish date; windows overlap, and it shows association, not cause.
+- Retail: AOV = gross sales / orders. v_retail_country_revenue is one row per country; v_retail_returns is one row per month. v_retail_monthly_revenue adds is_partial_month for a last month the data does not fully cover.
+- KPI alerts use an as-of date taken from the data (latest lead, outcome or project date), never today's date. The view adds a compared_value column showing the number that was tested against the threshold.
+- v_pipeline_health: rows_rejected_last_run counts rows rejected in the latest load of each Auxen file, so an unchanged re-run does not hide open problems. stale_data_days uses today's date on purpose.

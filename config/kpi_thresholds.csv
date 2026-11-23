@@ -1,0 +1,4 @@
+metric,comparison,threshold,window_days,min_n,active
+leads_28d_change_pct,lte,-15,28,10,true
+revenue_28d_change_pct,lte,-20,28,10,true
+decided_win_rate_90d_pct,lt,10,90,10,true

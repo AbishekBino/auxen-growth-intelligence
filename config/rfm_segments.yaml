@@ -1,0 +1,10 @@
+# Customer segments from RFM scores (R = recency, F = frequency, M = money; each scored 1 to 5, 5 is best).
+# Rules are checked top to bottom and the FIRST match wins. Bounds are inclusive; leave a bound out to ignore it.
+# The last rule has no bounds, so every customer gets a segment.
+segments:
+  - {name: Champions, r_min: 4, f_min: 4, m_min: 4}
+  - {name: Loyal, r_min: 3, f_min: 3}
+  - {name: New, r_min: 4, f_min: 1, f_max: 1}
+  - {name: At Risk, r_max: 2, f_min: 3}
+  - {name: Lost, r_max: 2, f_max: 2}
+  - {name: Needs Attention}
