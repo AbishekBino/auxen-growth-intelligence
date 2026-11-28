@@ -14,3 +14,8 @@ columns:
 # Only used when dates in a CSV file are TEXT. Excel files already hold real dates.
 # null means ISO style (2010-12-01 08:26:00). For month/day/year text write "%m/%d/%Y %H:%M".
 invoice_ts_format: null
+
+# The dates this dataset is documented to cover (used by data-quality check DQ-17, a warning only).
+expected_date_range:
+  start: 2009-12-01
+  end: 2011-12-09

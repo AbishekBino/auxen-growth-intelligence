@@ -48,6 +48,13 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - Lines without a customer id stay in revenue and product analysis and leave customer analysis.
 - Retail staging lives in `sql/03a_stg_retail_lines.sql` (rebuilt each load). Auxen staging views go in `sql/03_staging.sql` in Stage 6.
 
+## Known data-quality findings (Stage 8)
+- DQ-09 (warning): delivered projects have no actual_hours yet. Hours were not tracked; add them to auxen_projects.csv to enable hourly-rate and profit-after-labour figures.
+- DQ-18 (warning): the newest lead is more than 14 days old. This simply measures how long ago the last lead was logged.
+- R-05b (warning): there are won leads but no qualified or proposal dates in the data, so the funnel steps in between are empty. Fill qualified_date and proposal_sent_date to repair it.
+- DQ-14 (note): no costs file yet, so project costs are unknown (shown as empty, never as zero).
+- R-04b (note): two projects (P-0011, P-0012) have no lead. Their revenue counts in booked revenue but not in lead (cohort) revenue.
+
 ## Change log
 | Date | What changed | Why |
 |---|---|---|

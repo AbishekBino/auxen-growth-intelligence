@@ -94,7 +94,7 @@ def iter_retail_sheets(path: str | Path, cfg: dict):
     book = pd.ExcelFile(path, engine="openpyxl")
     log.info("%s: sheets found: %s", path.name, ", ".join(book.sheet_names))
     for name in book.sheet_names:
-        df = book.parse(name, dtype=object)
+        df = pd.read_excel(book, sheet_name=name, dtype=object)
         log.info("sheet '%s': %d rows, columns: %s", name, len(df), ", ".join(str(c) for c in df.columns))
         yield name, _pick_columns(df, name, cfg)
 

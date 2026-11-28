@@ -34,7 +34,7 @@ def clean_db():
         conn.execute(text(
             "TRUNCATE raw.auxen_project_costs, raw.auxen_projects, raw.auxen_posts, raw.auxen_leads, "
             "raw.retail_transactions, ops.file_load_log, ops.rejected_records, ops.record_change_log, "
-            "ops.pipeline_run RESTART IDENTITY CASCADE"
+            "ops.pipeline_run, ops.dq_result RESTART IDENTITY CASCADE"
         ))
         conn.execute(text("DROP TABLE IF EXISTS staging.stg_retail_lines"))
         conn.execute(text("DELETE FROM ops.cleaning_log"))

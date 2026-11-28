@@ -9,6 +9,7 @@ from . import db
 from .config import ROOT
 from .gates import load_gates
 from .ingest import auxen_files, retail
+from .quality import checks
 from .transform import marts
 
 log = logging.getLogger("auxen_growth")
@@ -52,20 +53,29 @@ def ingest_auxen(run_id: int) -> StepResult:
         raise auxen_files.IngestError(" | ".join(summary.aborted) + (f"  (other files: {others})" if others else ""))
     return StepResult(summary.status, summary.counts, summary.message)
 
+
 def ingest_retail(run_id: int) -> StepResult:
     result = retail.ingest_retail(run_id)
     status = "success" if result.status == "loaded" else "skipped"
     return StepResult(status, result.counts, result.message)
 
+
 def build_marts(run_id: int) -> StepResult:
     result = marts.build_marts(run_id)
     return StepResult(result.status, None, result.message)
+
+
+def dq(run_id: int) -> StepResult:
+    summary = checks.run_all(run_id)   # raises DataQualityError (after saving the results) if any error-level check fails
+    return StepResult("success", None, summary.message)
+
+
 # Real steps replace the not_built() lines as we build them in later stages.
 STEPS = {
     "ingest-auxen": ingest_auxen,
     "ingest-retail": ingest_retail,
     "build-marts": build_marts,
-    "dq": not_built(8),
+    "dq": dq,
     "kpi-alerts": not_built(14),
     "experiment": not_built(11),
     "snapshot": not_built(14),

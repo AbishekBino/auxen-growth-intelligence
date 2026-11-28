@@ -1,4 +1,5 @@
 from sqlalchemy import text
+from auxen_growth import pipeline
 
 from auxen_growth.db import get_engine
 from auxen_growth.gates import gate_check
@@ -37,9 +38,11 @@ def test_gate_values_match_yaml():
     assert n == 10
 
 
-def test_unbuilt_step_is_logged_as_skipped():
-    assert main(["dq"]) == 0
+def test_unbuilt_step_is_logged_as_skipped(monkeypatch):
+    # A made-up step, so this test never breaks when a real step gets built.
+    monkeypatch.setitem(pipeline.STEPS, "future-step", pipeline.not_built(99))
+    pipeline.run_step("future-step")
     with get_engine().connect() as conn:
-        status = conn.execute(text(
-            "SELECT status FROM ops.pipeline_run WHERE step = 'dq' ORDER BY run_id DESC LIMIT 1")).scalar_one()
-    assert status == "skipped"
+        row = conn.execute(text(
+            "SELECT status, message FROM ops.pipeline_run WHERE step = 'future-step' ORDER BY run_id DESC LIMIT 1")).one()
+    assert row.status == "skipped" and "Stage 99" in row.message

@@ -345,11 +345,11 @@ def load_project_costs(path, run_id): return _load_one(COSTS, Path(path), run_id
 def load_posts(path, run_id): return _load_one(POSTS, Path(path), run_id, None)
 
 
-def ingest_all(run_id: int, directory: str | Path = AUXEN_DIR) -> IngestSummary:
+def ingest_all(run_id: int, directory: str | Path | None = None) -> IngestSummary:
     """Try every file. A broken file is skipped and reported; the other files still load."""
     summary = IngestSummary()
     for contract, parent_sql in LOAD_ORDER:
-        path = Path(directory) / contract.file_name
+        path = Path(directory or AUXEN_DIR) / contract.file_name
         if not path.exists():
             summary.results.append(LoadResult(contract.file_name, "missing", note="file not found, skipped"))
             continue
