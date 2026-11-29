@@ -203,3 +203,11 @@ SELECT d.month_start AS month,
         / NULLIF(SUM(f.line_amount) FILTER (WHERE NOT f.is_return), 0), 1) AS return_rate_pct
 FROM mart.fact_sales_line f JOIN mart.dim_date d ON d.date_key = f.date_key
 GROUP BY d.month_start;
+
+-- The monthly revenue view re-reads the whole fact table on every query. This materialised view saves the answer
+-- once per build, so a dashboard can read 13 to 25 stored rows instead. The trade-off: it is only as fresh as the
+-- last build-marts run, and building it costs one full read of the data.
+DROP MATERIALIZED VIEW IF EXISTS mart.mv_retail_monthly_revenue CASCADE;
+CREATE MATERIALIZED VIEW mart.mv_retail_monthly_revenue AS
+SELECT * FROM mart.v_retail_monthly_revenue;
+CREATE UNIQUE INDEX ix_mv_retail_monthly_revenue ON mart.mv_retail_monthly_revenue (month);

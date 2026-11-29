@@ -26,8 +26,9 @@ KPI_PATH = ROOT / "config" / "kpi_thresholds.csv"
 
 # Order matters: dimensions first, then the staging views that use them, then the facts.
 AFTER_SEED_FILES = ("03_staging.sql", "05_facts.sql", "06_views_funnel.sql", "07_views_finance.sql", "08_views_content.sql")
-RETAIL_FILES = ("04a_dims_retail.sql", "05a_facts_retail.sql", "09_views_retail.sql")
-LAST_FILES = ("10_kpi_alerts.sql",)
+# Retail order: dimensions, facts, then indexes (so the views and the RFM table build faster), then views.
+RETAIL_FILES = ("04a_dims_retail.sql", "05a_facts_retail.sql", "11a_indexes_retail.sql", "09_views_retail.sql")
+LAST_FILES = ("10_kpi_alerts.sql", "11_indexes.sql")
 AUXEN_VIEWS = ("v_funnel_by_channel", "v_funnel_by_service", "v_funnel_by_client_type", "v_funnel_by_region",
                "v_stage_conversion", "v_monthly_pipeline", "v_cycle_time", "v_channel_scorecard", "v_lost_reasons",
                "v_cohort_win_rate", "v_monthly_booked_revenue", "v_service_profitability", "v_client_concentration",
@@ -38,7 +39,8 @@ RETAIL_VIEWS = ("v_retail_kpis", "v_retail_monthly_revenue", "v_retail_cohort_re
 BOUNDS = ("r_min", "r_max", "f_min", "f_max", "m_min", "m_max")
 AUXEN_TABLES = ("dim_date", "dim_channel", "dim_service", "dim_client",
                 "fact_lead", "fact_lead_stage", "fact_project", "fact_post")
-RETAIL_TABLES = ("dim_customer", "dim_product", "dim_country", "fact_sales_line", "fact_invoice", "retail_rfm")
+RETAIL_TABLES = ("dim_customer", "dim_product", "dim_country", "fact_sales_line", "fact_invoice", "retail_rfm",
+                 "mv_retail_monthly_revenue")
 
 
 class MartBuildError(Exception):
