@@ -69,3 +69,7 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - Retail: AOV = gross sales / orders. v_retail_country_revenue is one row per country; v_retail_returns is one row per month. v_retail_monthly_revenue adds is_partial_month for a last month the data does not fully cover.
 - KPI alerts use an as-of date taken from the data (latest lead, outcome or project date), never today's date. The view adds a compared_value column showing the number that was tested against the threshold.
 - v_pipeline_health: rows_rejected_last_run counts rows rejected in the latest load of each Auxen file, so an unchanged re-run does not hide open problems. stale_data_days uses today's date on purpose.
+## SQL portfolio (Stage 10)
+- 44 queries in sql_portfolio/, PostgreSQL. Interpretation and recommendation lines are written by me only after running on my real data.
+- Queries that group by month (Q21, Q22, Q29, Q42) only show months that have data. Empty months are not filled, unlike the dashboard views.
+- MySQL ports (Q10, Q18, Q22, Q26, Q29) are executed and compared with PostgreSQL by scripts/run_mysql_ports.py. SQL Server ports are syntax-ported, not executed.

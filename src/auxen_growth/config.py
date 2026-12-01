@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     internal_hourly_rate_inr: float = 500
     random_seed: int = 42
+    # Only used by the MySQL ports (Stage 10), through the Docker "ports" profile
+    mysql_host: str = "localhost"
+    mysql_port: int = 3307
+    mysql_root_password: str = "change_me_too"
+    mysql_database: str = "auxen_ports"
 
 
 @lru_cache
