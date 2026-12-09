@@ -73,3 +73,9 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - 44 queries in sql_portfolio/, PostgreSQL. Interpretation and recommendation lines are written by me only after running on my real data.
 - Queries that group by month (Q21, Q22, Q29, Q42) only show months that have data. Empty months are not filled, unlike the dashboard views.
 - MySQL ports (Q10, Q18, Q22, Q26, Q29) are executed and compared with PostgreSQL by scripts/run_mysql_ports.py. SQL Server ports are syntax-ported, not executed.
+
+## Experiment and statistics (Stage 11)
+- EXP-001 guardrail margin: B may be at most 10% (relative) below A on like rate and comment rate.
+- Outcomes stay hidden until both arms have 12 complete posts, or 7 days after the last scheduled slot.
+- Schedule: pairs share topic, time and CTA; a seeded coin flip sets which style goes first.
+- Criteo v2.1 (checked 7 Dec 2026): 13,979,592 rows, 85% treated, CC BY-NC-SA 4.0 (non-commercial).

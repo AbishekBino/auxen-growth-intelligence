@@ -10,6 +10,7 @@ from .config import ROOT
 from .gates import load_gates
 from .ingest import auxen_files, retail
 from .quality import checks
+from .stats import experiments
 from .transform import marts
 
 log = logging.getLogger("auxen_growth")
@@ -69,7 +70,9 @@ def dq(run_id: int) -> StepResult:
     summary = checks.run_all(run_id)   # raises DataQualityError (after saving the results) if any error-level check fails
     return StepResult("success", None, summary.message)
 
-
+def experiment(run_id: int) -> StepResult:
+    result = experiments.run_experiment("EXP-001")
+    return StepResult("success", None, result.message)
 # Real steps replace the not_built() lines as we build them in later stages.
 STEPS = {
     "ingest-auxen": ingest_auxen,
@@ -77,7 +80,7 @@ STEPS = {
     "build-marts": build_marts,
     "dq": dq,
     "kpi-alerts": not_built(14),
-    "experiment": not_built(11),
+    "experiment": experiment,
     "snapshot": not_built(14),
     "report": not_built(19),
 }

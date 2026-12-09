@@ -73,3 +73,19 @@ CREATE TABLE IF NOT EXISTS ops.gate_values (
   ml_min_leads int NOT NULL,
   ml_min_wins int NOT NULL
 );
+
+-- Written by the 'experiment' step (Stage 11). Lives in mart because dashboards read it; build-marts never drops it.
+-- One row per metric and arm (A, B), plus one comparison row (arm 'B-A') once outcomes are unlocked.
+CREATE TABLE IF NOT EXISTS mart.experiment_result (
+  exp_id text NOT NULL,
+  run_at timestamptz NOT NULL DEFAULT now(),
+  scope text NOT NULL,
+  metric text NOT NULL,
+  arm text NOT NULL,
+  n int NOT NULL,
+  mean_value numeric, ci_low numeric, ci_high numeric,
+  effect_abs numeric, effect_rel numeric, p_value numeric,
+  test_name text,
+  underpowered boolean NOT NULL,
+  decision_note text
+);

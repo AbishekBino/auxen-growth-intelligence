@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     internal_hourly_rate_inr: float = 500
     random_seed: int = 42
+    criteo_sample_rows: int = 1_500_000  # Stage 11 benchmark notebook
     # Only used by the MySQL ports (Stage 10), through the Docker "ports" profile
     mysql_host: str = "localhost"
     mysql_port: int = 3307
