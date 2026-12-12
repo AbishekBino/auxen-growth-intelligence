@@ -79,3 +79,6 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - Outcomes stay hidden until both arms have 12 complete posts, or 7 days after the last scheduled slot.
 - Schedule: pairs share topic, time and CTA; a seeded coin flip sets which style goes first.
 - Criteo v2.1 (checked 7 Dec 2026): 13,979,592 rows, 85% treated, CC BY-NC-SA 4.0 (non-commercial).
+
+## RFM recency (Stage 12 note)
+- Recency in `mart.retail_rfm` uses the customer's last date on ANY line, returns included. Frequency and money ignore returns. Kept as built; the pandas cross-check (`analytics/rfm.py`) copies this rule and matches the SQL on all 5,853 customers.
