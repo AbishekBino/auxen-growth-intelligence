@@ -14,3 +14,6 @@ statsmodels>=0.14
 matplotlib>=3.8
 ipykernel>=6
 nbconvert>=7
+nbformat>=5.9
+nbclient>=0.9
+jupyterlab>=4.0
