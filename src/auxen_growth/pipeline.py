@@ -10,6 +10,7 @@ from .config import ROOT
 from .gates import load_gates
 from .ingest import auxen_files, retail
 from .quality import checks, kpi_alerts
+from .report import snapshot
 from .stats import experiments
 from .transform import marts
 
@@ -74,6 +75,10 @@ def kpi_alert_step(run_id: int) -> StepResult:
     summary = kpi_alerts.evaluate(run_id)
     return StepResult(summary.status, None, summary.message)
 
+def snapshot_step(run_id: int) -> StepResult:
+    result = snapshot.write_snapshot(run_id)
+    return StepResult(result.status, None, result.message)
+
 def experiment(run_id: int) -> StepResult:
     result = experiments.run_experiment("EXP-001")
     return StepResult("success", None, result.message)
@@ -85,7 +90,7 @@ STEPS = {
     "dq": dq,
     "kpi-alerts": kpi_alert_step,
     "experiment": experiment,
-    "snapshot": not_built(14),
+    "snapshot": snapshot_step,
     "report": not_built(19),
 }
 ALL_ORDER = ["init-db", *STEPS]
