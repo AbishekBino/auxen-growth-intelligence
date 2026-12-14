@@ -9,7 +9,7 @@ from . import db
 from .config import ROOT
 from .gates import load_gates
 from .ingest import auxen_files, retail
-from .quality import checks
+from .quality import checks, kpi_alerts
 from .stats import experiments
 from .transform import marts
 
@@ -70,6 +70,10 @@ def dq(run_id: int) -> StepResult:
     summary = checks.run_all(run_id)   # raises DataQualityError (after saving the results) if any error-level check fails
     return StepResult("success", None, summary.message)
 
+def kpi_alert_step(run_id: int) -> StepResult:
+    summary = kpi_alerts.evaluate(run_id)
+    return StepResult(summary.status, None, summary.message)
+
 def experiment(run_id: int) -> StepResult:
     result = experiments.run_experiment("EXP-001")
     return StepResult("success", None, result.message)
@@ -79,7 +83,7 @@ STEPS = {
     "ingest-retail": ingest_retail,
     "build-marts": build_marts,
     "dq": dq,
-    "kpi-alerts": not_built(14),
+    "kpi-alerts": kpi_alert_step,
     "experiment": experiment,
     "snapshot": not_built(14),
     "report": not_built(19),
