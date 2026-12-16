@@ -32,9 +32,12 @@ def test_sheet_list_and_owner_sheets_are_marked_not_built(folder):
     assert wb.sheetnames == ["README_Lineage", "Raw_Leads", "Raw_Projects", "Raw_Costs", "Lookup_Map", "Cleaned_Leads",
                              "Cleaned_Projects", "Lead_Source_Analysis", "Revenue_Analysis", "Financial_Analysis",
                              "Pivot_Reports", "MIS_Monthly", "Dashboard", "Reconciliation"]
-    for name in ("Pivot_Reports", "MIS_Monthly", "Dashboard"):
+    for name in ("Pivot_Reports", "MIS_Monthly"):
         assert "NOT BUILT YET" in wb[name]["A3"].value
-    assert not wb[name]._pivots and not wb[name]._charts
+        assert not wb[name]._pivots and not wb[name]._charts
+    dash = wb["Dashboard"]                                      # KPI cards are formulas; the owner adds charts, slicers and the action text
+    assert dash["A5"].value == "Leads" and "Reconciliation!C6" in dash["A6"].value and "(not written yet)" in dash["A41"].value
+    assert not dash._pivots and not dash._charts
 
 
 def test_raw_sheets_hold_the_csv_exactly(folder):
@@ -108,3 +111,25 @@ def test_lead_source_and_financial_sheets_recalculate_to_hand_values(folder):
     assert src["whatsapp"][11] == "no (n<10)"                                # small-n gate shows
     fin = {r[0].value: [c.value for c in r] for r in wb["Financial_Analysis"].iter_rows(min_row=5, max_row=12)}
     assert fin["All services"][2] == 1 and fin["All services"][5] == 1500 and fin["All services"][7] == pytest.approx(94.0)
+
+
+def test_a_kpi_that_sql_reports_as_empty_is_na_not_missing(folder):
+    wb = load_workbook(make(folder, {"leads": 4, "gross_margin_pct": None}))
+    rec = {r[0].value: r for r in wb["Reconciliation"].iter_rows(min_row=6, max_row=15)}
+    assert rec["gross_margin_pct"][1].value == "n/a" and "OK (no data in either)" in rec["gross_margin_pct"][4].value
+    assert rec["booked_revenue_inr"][1].value is None and '"SQL value missing"' in rec["booked_revenue_inr"][4].value
+
+
+@pytest.mark.skipif(SOFFICE is None, reason="LibreOffice is not installed")
+def test_dashboard_cards_and_na_status_calculate(folder):
+    build()
+    snapshot.write_snapshot(41)
+    values, note = bw.sql_snapshot_values()
+    wb = load_workbook(recalculated(make(folder, values, note)), data_only=True)
+    dash = wb["Dashboard"]
+    cards = {dash.cell(row=5, column=c).value: (dash.cell(row=6, column=c).value, dash.cell(row=7, column=c).value) for c in range(1, 12, 2)}
+    assert cards["Leads"] == (4, "n = 4 leads") and cards["Decided win rate %"][0] == pytest.approx(66.7)
+    assert cards["Decided win rate %"][1] == "n = 3 decided leads" and cards["Avg deal value (INR)"] == (32500, "n = 2 won leads")
+    assert cards["Median days to close"][0] == pytest.approx(36.0)
+    status = {r[0].value: r[4].value for r in wb["Reconciliation"].iter_rows(min_row=6, max_row=15)}
+    assert status["gross_margin_pct"] == "OK" or status["gross_margin_pct"].startswith("OK")

@@ -10,3 +10,6 @@ data/processed/
 AUXEN_GROWTH_INTELLIGENCE_MASTER_BLUEPRINT*
 *starter_prompt*
 reports/
+excel/*.xlsx
+excel/auxen_leads_clean.csv
+*.pbix

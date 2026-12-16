@@ -166,7 +166,7 @@ def _cleaned_projects(ws, n: int, n_costs: int) -> None:
 def _cleaned_leads(ws, n: int, n_projects: int) -> None:
     cols = ["lead_id", "created_date", "source", "service", "qualified", "outcome", "outcome_date",
             "channel_group_xlookup", "channel_group", "lookup_check", "month", "days_to_close", "stage", "is_decided",
-            "duplicate_flag", "effort_hours", "ad_spend_inr", "cost_proxy_inr", "cohort_revenue_inr"]
+            "duplicate_flag", "effort_hours", "ad_spend_inr", "cost_proxy_inr", "cohort_revenue_inr", "lead", "won", "client_type"]
     _header(ws, 1, cols)
     last, plast = n + 1, max(n_projects + 1, 2)
     for r in range(2, n + 2):
@@ -190,17 +190,20 @@ def _cleaned_leads(ws, n: int, n_projects: int) -> None:
             17: f"=IFERROR(VALUE(Raw_Leads!T{r}),0)",
             18: f"=P{r}*HourlyRate+Q{r}",
             19: f"=SUMIFS(Cleaned_Projects!$G$2:$G${plast},Cleaned_Projects!$B$2:$B${plast},A{r})",
+            20: "=1",                                                    # lead: lets a PivotTable calculated field divide by leads
+            21: f'=IF(F{r}="won",1,0)',                                  # won: 1 or 0, so Sum of won = number of won leads
+            22: f'=IF(TRIM(Raw_Leads!I{r})="","unknown",LOWER(TRIM(Raw_Leads!I{r})))',
         }
         for c, formula in f.items():
             ws.cell(row=r, column=c, value=formula)
         ws.cell(row=r, column=2).number_format = DATE_FORMAT
         ws.cell(row=r, column=7).number_format = DATE_FORMAT
     if n:
-        table = Table(displayName="tblLeads", ref=f"A1:S{last}")
+        table = Table(displayName="tblLeads", ref=f"A1:V{last}")
         table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
         ws.add_table(table)
     ws.freeze_panes = "B2"
-    _widths(ws, {get_column_letter(c): 15 for c in range(1, 20)})
+    _widths(ws, {get_column_letter(c): 15 for c in range(1, 23)})
     ws.column_dimensions["H"].width = 22
 
 
@@ -336,14 +339,16 @@ def _reconciliation(ws, n: int, n_projects: int, sql_values: dict | None, sql_no
     }
     for i, kpi in enumerate(RECON_KPIS, 6):
         ws.cell(row=i, column=1, value=kpi)
+        has_sql = sql_values is not None and kpi in sql_values
         sql = (sql_values or {}).get(kpi)
-        ws.cell(row=i, column=2, value=None if sql is None else float(sql))
+        ws.cell(row=i, column=2, value=("n/a" if has_sql and sql is None else None if sql is None else float(sql)))
         if kpi == "median_days_to_close":
             ws.cell(row=i, column=3).value = ArrayFormula(f"C{i}", f'=IFERROR(ROUND(MEDIAN(IF({L("F")}="won",IF(ISNUMBER({L("L")}),{L("L")}))),1),"")')
         else:
             ws.cell(row=i, column=3, value=excel[kpi])
-        ws.cell(row=i, column=4, value=f'=IF(OR(B{i}="",C{i}=""),"",ROUND(C{i}-B{i},2))')
-        ws.cell(row=i, column=5, value=f'=IF(B{i}="","SQL value missing",IF(C{i}="","Excel value missing",IF(ABS(D{i})<=ReconTolerance,"OK","DIFF")))')
+        ws.cell(row=i, column=4, value=f'=IF(OR(B{i}="",B{i}="n/a",C{i}=""),"",ROUND(C{i}-B{i},2))')
+        ws.cell(row=i, column=5, value=(f'=IF(B{i}="","SQL value missing",IF(B{i}="n/a",IF(C{i}="","OK (no data in either)","DIFF"),'
+                                        f'IF(C{i}="","Excel value missing",IF(ABS(D{i})<=ReconTolerance,"OK","DIFF"))))'))
     end = 5 + len(RECON_KPIS)
     ws.conditional_formatting.add(f"E6:E{end}", FormulaRule(formula=['E6="DIFF"'], fill=RED))
     ws.conditional_formatting.add(f"E6:E{end}", FormulaRule(formula=['OR(E6="SQL value missing",E6="Excel value missing")'], fill=AMBER))
@@ -358,6 +363,45 @@ def _owner_sheet(ws, title: str, what: str) -> None:
     ws.column_dimensions["A"].width = 110
 
 
+# (label, Reconciliation row, number format, how to show the n under the card)
+CARDS = [("Leads", 6, "0", 'COUNT_LEADS'), ("Win rate %", 8, "0.0", 'COUNT_LEADS'), ("Decided win rate %", 9, "0.0", 'COUNT_DECIDED'),
+         ("Cohort revenue (INR)", 10, "#,##0", 'COUNT_LEADS'), ("Avg deal value (INR)", 12, "#,##0", 'COUNT_WON'),
+         ("Median days to close", 14, "0.0", 'COUNT_WON')]
+
+
+def _dashboard(ws, n: int) -> None:
+    """KPI cards are plain formulas that point at the Reconciliation sheet's Excel column. Charts, slicers and the
+    recommended action are left for the owner."""
+    ll = max(n + 1, 2)
+    counts = {"COUNT_LEADS": f"COUNTA(Cleaned_Leads!$A$2:$A${ll})", "COUNT_DECIDED": f"SUM(Cleaned_Leads!$N$2:$N${ll})",
+              "COUNT_WON": f"SUM(Cleaned_Leads!$U$2:$U${ll})"}
+    labels = {"COUNT_LEADS": "leads", "COUNT_DECIDED": "decided leads", "COUNT_WON": "won leads"}
+    ws["A1"] = "Auxen dashboard"; ws["A1"].font = Font(bold=True, size=16)
+    ws["A2"] = "KPI cards below are formulas (already built). YOU add: charts, slicers and the recommended action. Steps: excel/BUILD_GUIDE.md, section 3."
+    ws["A2"].font = Font(italic=True, color="C00000")
+    ws["A3"] = "Small sample: read every number together with its n. No trends or 'significant' claims from this few rows."
+    ws["A3"].font = NOTE_FONT
+    card_fill = PatternFill("solid", fgColor="EAF1FB")
+    for i, (label, rec_row, fmt, basis) in enumerate(CARDS):
+        col = 1 + i * 2                                    # cards in columns A, C, E, G, I, K (each one column wide, spaced by a gap)
+        L = get_column_letter(col)
+        ws.cell(row=5, column=col, value=label).font = Font(bold=True, color="1F3A5F")
+        value = ws.cell(row=6, column=col, value=f'=IF(Reconciliation!C{rec_row}="","n/a",Reconciliation!C{rec_row})')
+        value.font, value.number_format, value.alignment = Font(bold=True, size=22), fmt, Alignment(horizontal="left")
+        ws.cell(row=7, column=col, value=f'="n = "&{counts[basis]}&" {labels[basis]}"').font = NOTE_FONT
+        for r in (5, 6, 7):
+            ws.cell(row=r, column=col).fill = card_fill
+        ws.column_dimensions[L].width = 24
+        if col > 1:
+            ws.column_dimensions[get_column_letter(col - 1)].width = 3
+    ws["A9"] = "Gross margin and cost per won deal are not shown: there are no direct costs or acquisition hours in the data yet (shown as n/a on Reconciliation)."
+    ws["A9"].font = NOTE_FONT
+    ws["A11"] = "Charts and slicers go below this line (copy the pivot charts from Pivot_Reports)."
+    ws["A11"].font = NOTE_FONT
+    ws["A40"] = "Recommended action (write this last, after you have looked at the real numbers):"; ws["A40"].font = Font(bold=True)
+    ws["A41"] = "(not written yet)"; ws["A41"].font = Font(italic=True, color="C00000")
+
+
 def _readme(ws, as_of: date | None, counts: dict) -> None:
     rows = [
         ("Auxen Analytics Workbook", ""),
@@ -369,14 +413,14 @@ def _readme(ws, as_of: date | None, counts: dict) -> None:
         ("Sheet", "What it holds (who builds it)"),
         ("Raw_Leads, Raw_Projects, Raw_Costs", "The CSV files exactly as they are, nothing cleaned (builder)"),
         ("Lookup_Map", "Source to channel group, service to family, lists, and the editable parameters (builder)"),
-        ("Cleaned_Leads", "Excel Table tblLeads: formulas only. TRIM, LOWER, DATEVALUE, IFERROR, XLOOKUP plus INDEX/MATCH twin, COUNTIF duplicate flag, nested IF stage (builder)"),
+        ("Cleaned_Leads", "Excel Table tblLeads (22 columns incl. lead, won, client_type for PivotTables): formulas only. TRIM, LOWER, DATEVALUE, IFERROR, XLOOKUP plus INDEX/MATCH twin, COUNTIF duplicate flag, nested IF stage (builder)"),
         ("Cleaned_Projects", "Helper sheet (not in the blueprint list): the same cleaning for projects and costs, so the analysis sheets can use SUMIFS (builder)"),
         ("Lead_Source_Analysis", "COUNTIFS / SUMIFS by source, rates, conditional formatting (builder)"),
         ("Revenue_Analysis", "SUMIFS by service and by month, effective hourly rate (builder)"),
         ("Financial_Analysis", "Revenue, direct costs, gross profit, margin and ROI by service (builder)"),
         ("Pivot_Reports", "PivotTables with slicers and pivot charts (OWNER, not built yet)"),
         ("MIS_Monthly", "Monthly MIS table using Power Query (OWNER, not built yet)"),
-        ("Dashboard", "One-page KPI cards and charts (OWNER, not built yet)"),
+        ("Dashboard", "KPI cards are formulas (builder). Charts, slicers and the recommended action are the OWNER's, not built yet"),
         ("Reconciliation", "SQL value, Excel value, difference, status (builder; save once in Excel before reconcile.py reads it)"),
         ("", ""),
         ("Rules", "Edit parameters only on Lookup_Map. Re-run build_workbook.py when the CSV data changes (formulas cover the rows that existed at build time)."),
@@ -434,7 +478,7 @@ def build_workbook(out_path: Path = OUT_PATH, data_dir: Path = AUXEN_DIR, sql_va
     _financial_analysis(wb.create_sheet("Financial_Analysis"), len(projects))
     _owner_sheet(wb.create_sheet("Pivot_Reports"), "Pivot reports", "PivotTables (leads, qualified, win rate, revenue, service mix) with slicers for date, source, service and client type, plus pivot charts.")
     _owner_sheet(wb.create_sheet("MIS_Monthly"), "Monthly MIS", "A monthly MIS table: Power Query import of auxen_leads_clean.csv plus formulas.")
-    _owner_sheet(wb.create_sheet("Dashboard"), "Dashboard", "One page: KPI cards, charts and a recommended-action text, written after you have seen the real numbers.")
+    _dashboard(wb.create_sheet("Dashboard"), len(leads))
     _reconciliation(wb.create_sheet("Reconciliation"), len(leads), len(projects), sql_values, sql_note or "")
     _readme(readme, _as_of(leads, projects), {"leads": len(leads), "projects": len(projects), "costs": len(costs)})
 
