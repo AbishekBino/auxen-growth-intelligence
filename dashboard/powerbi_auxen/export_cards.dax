@@ -1,0 +1,17 @@
+-- Calculated table "Export Cards": the headline numbers in one place, named exactly like mart.kpi_snapshot.
+-- Modeling > New table, paste this block. It has no filters, so it shows the all-data totals. Rates are percent with one decimal.
+-- Show it in a table visual on a hidden page, then use "Export data" to save it as pbi_card_values.csv (see BUILD_GUIDE.md, section 9).
+-- Then run: python -m auxen_growth.report.powerbi_checks compare pbi_card_values.csv
+
+Export Cards = UNION(
+    ROW("kpi", "leads", "value", [Leads]),
+    ROW("kpi", "qualified_rate_pct", "value", ROUND(100 * [Qualified Rate], 1)),
+    ROW("kpi", "win_rate_pct", "value", ROUND(100 * [Win Rate], 1)),
+    ROW("kpi", "decided_win_rate_pct", "value", ROUND(100 * [Decided Win Rate], 1)),
+    ROW("kpi", "cohort_revenue_inr", "value", ROUND([Cohort Revenue INR], 2)),
+    ROW("kpi", "booked_revenue_inr", "value", ROUND([Booked Revenue INR], 2)),
+    ROW("kpi", "avg_deal_value_inr", "value", ROUND([Avg Deal Value], 2)),
+    ROW("kpi", "median_days_to_close", "value", ROUND([Median Days to Close], 1)),
+    ROW("kpi", "gross_margin_pct", "value", ROUND(100 * [Gross Margin %], 1)),
+    ROW("kpi", "save_share_rate_pct", "value", ROUND(100 * [Save Share Rate], 1))
+)

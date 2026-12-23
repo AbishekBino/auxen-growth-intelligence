@@ -1,0 +1,19 @@
+{
+  "name": "Auxen Growth",
+  "dataColors": ["#1F3A5F", "#3B6EA5", "#7FA8D1", "#E07A3F", "#F2B880", "#6B8F71", "#9AA5B1", "#B5453B"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2933",
+  "tableAccent": "#1F3A5F",
+  "good": "#2E7D32",
+  "neutral": "#E0A100",
+  "bad": "#B5453B",
+  "maximum": "#1F3A5F",
+  "center": "#E8EEF5",
+  "minimum": "#F7F9FC",
+  "textClasses": {
+    "label": {"fontFace": "Segoe UI", "fontSize": 11, "color": "#1F2933"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#1F3A5F"},
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#1F2933"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#1F2933"}
+  }
+}

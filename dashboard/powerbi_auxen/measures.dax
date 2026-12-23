@@ -1,0 +1,79 @@
+-- Auxen Growth Intelligence: Power BI measures (report 1: Auxen).
+-- Each measure equals the definition in docs/kpi_dictionary.md. Create them in Power BI Desktop: Modeling > New measure, one per block,
+-- or paste each block into the formula bar. A block starts with "Measure Name = ..." and ends at the next blank line.
+-- Tables used (import mode): fact_lead, fact_project, fact_post, dim_date. dim_date is the marked date table (dim_date[date_value]).
+
+-- ---------- Reference date (from the data, never TODAY()) ----------
+Reference Date = MAX(fact_lead[created_date])
+
+-- ---------- Funnel ----------
+Leads = COUNTROWS(fact_lead)
+
+Qualified Leads = CALCULATE([Leads], fact_lead[qualified_flag] = TRUE())
+
+Qualified Rate = DIVIDE([Qualified Leads], [Leads])
+
+Won Deals = CALCULATE([Leads], fact_lead[outcome] = "won")
+
+Lost Deals = CALCULATE([Leads], fact_lead[outcome] = "lost")
+
+Decided Deals = [Won Deals] + [Lost Deals]
+
+Win Rate = DIVIDE([Won Deals], [Leads])
+
+Decided Win Rate = DIVIDE([Won Deals], [Decided Deals])
+
+-- ---------- Revenue and the KPI tree (cohort basis: revenue of projects linked to leads created in the period) ----------
+Cohort Revenue INR = SUM(fact_lead[revenue_inr])
+
+Avg Deal Value = DIVIDE(CALCULATE(SUM(fact_lead[revenue_inr]), fact_lead[outcome] = "won"), [Won Deals])
+
+KPI Tree Check = [Leads] * [Win Rate] * [Avg Deal Value]
+
+KPI Tree Gap = [KPI Tree Check] - [Cohort Revenue INR]
+
+Median Days to Close = MEDIANX(FILTER(fact_lead, fact_lead[outcome] = "won"), fact_lead[days_to_close])
+
+-- ---------- Time intelligence (valid on Auxen: month on month and rolling 3 months only; year on year needs 13+ months) ----------
+Leads Prior Month = CALCULATE([Leads], DATEADD(dim_date[date_value], -1, MONTH))
+
+Leads MoM % = DIVIDE([Leads] - [Leads Prior Month], [Leads Prior Month])
+
+Leads Rolling 3M = CALCULATE([Leads], DATESINPERIOD(dim_date[date_value], MAX(dim_date[date_value]), -3, MONTH))
+
+-- ---------- "What changed vs the prior 28 days" (ignores the date slicer; uses Reference Date) ----------
+Leads Last 28 Days = VAR ref = [Reference Date] RETURN CALCULATE([Leads], REMOVEFILTERS(dim_date), fact_lead[created_date] > ref - 28, fact_lead[created_date] <= ref)
+
+Leads Prior 28 Days = VAR ref = [Reference Date] RETURN CALCULATE([Leads], REMOVEFILTERS(dim_date), fact_lead[created_date] > ref - 56, fact_lead[created_date] <= ref - 28)
+
+Leads 28d Change % = DIVIDE([Leads Last 28 Days] - [Leads Prior 28 Days], [Leads Prior 28 Days])
+
+-- ---------- Projects and profitability (booked basis: grouped by project start date) ----------
+Booked Revenue INR = SUM(fact_project[revenue_inr])
+
+Projects = COUNTROWS(fact_project)
+
+Gross Profit INR = SUM(fact_project[gross_profit_inr])
+
+Direct Cost INR = SUM(fact_project[total_direct_cost_inr])
+
+Gross Margin % = DIVIDE([Gross Profit INR], CALCULATE(SUM(fact_project[revenue_inr]), fact_project[costs_recorded] = TRUE()))
+
+ROI % = DIVIDE([Gross Profit INR], [Direct Cost INR])
+
+Effective Hourly Rate = DIVIDE(CALCULATE(SUM(fact_project[revenue_inr]), fact_project[actual_hours] > 0), SUM(fact_project[actual_hours]))
+
+Profit After Labour INR = SUM(fact_project[profit_after_labour_inr])
+
+Median Hours Error % = MEDIANX(FILTER(fact_project, NOT ISBLANK(fact_project[hours_error_pct])), fact_project[hours_error_pct])
+
+-- ---------- Acquisition cost (an internal-hourly-rate proxy: assumption D8) ----------
+Cost per Won Deal = VAR cost = SUM(fact_lead[acquisition_cost_proxy_inr]) RETURN IF(cost = 0 || ISBLANK(cost), BLANK(), DIVIDE(cost, [Won Deals]))
+
+-- ---------- Content ----------
+Posts = COUNTROWS(fact_post)
+
+Save Share Rate = VAR p = FILTER(fact_post, (NOT ISBLANK(fact_post[saves]) || NOT ISBLANK(fact_post[shares])) && fact_post[reach] > 0) RETURN DIVIDE(SUMX(p, fact_post[saves] + fact_post[shares]), SUMX(p, fact_post[reach]))
+
+-- ---------- Small-n gate (keep the number equal to comparison_min_n in config/gates.yaml; a test checks this) ----------
+Sufficient n = IF([Leads] >= 10, "OK", "Insufficient n")

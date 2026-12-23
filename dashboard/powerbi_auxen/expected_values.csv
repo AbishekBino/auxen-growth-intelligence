@@ -1,0 +1,13 @@
+kpi,value,n
+leads,28,28
+qualified_rate_pct,0.0,28
+win_rate_pct,35.7,28
+decided_win_rate_pct,45.5,22
+cohort_revenue_inr,68000.00,28
+booked_revenue_inr,80500.00,12
+avg_deal_value_inr,6800.00,10
+revenue_per_lead_inr,2428.57,28
+median_days_to_close,3.0,10
+repeat_client_rate_pct,20.0,10
+gross_margin_pct,,0
+save_share_rate_pct,,0
