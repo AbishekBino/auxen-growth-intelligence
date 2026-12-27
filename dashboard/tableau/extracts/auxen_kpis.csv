@@ -1,0 +1,13 @@
+kpi,label,value,n,sufficient_n,as_of
+leads,Leads,28,28,True,2026-10-28
+qualified_rate_pct,Qualified rate (%),0.0,28,True,2026-10-28
+win_rate_pct,Win rate (%),35.7,28,True,2026-10-28
+decided_win_rate_pct,Decided win rate (%),45.5,22,True,2026-10-28
+cohort_revenue_inr,Cohort revenue (INR),68000.00,28,True,2026-10-28
+booked_revenue_inr,Booked revenue (INR),80500.00,12,True,2026-10-28
+avg_deal_value_inr,Average deal value (INR),6800.00,10,True,2026-10-28
+revenue_per_lead_inr,Revenue per lead (INR),2428.57,28,True,2026-10-28
+median_days_to_close,Median days to close,3.0,10,True,2026-10-28
+repeat_client_rate_pct,Repeat client rate (%),20.0,10,True,2026-10-28
+gross_margin_pct,Gross margin (%),,0,False,2026-10-28
+save_share_rate_pct,Save and share rate (%),,0,False,2026-10-28

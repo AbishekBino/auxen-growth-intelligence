@@ -1,0 +1,7 @@
+segment,customers,revenue,avg_recency_days,avg_frequency,avg_monetary
+At Risk,835,1587040.14,363.4,5.01,1900.65
+Champions,1273,11619061.5,18.8,17.11,9127.31
+Lost,1507,615881.34,454.4,1.25,408.68
+Loyal,1403,2636464.21,68.8,5.4,1879.16
+Needs Attention,666,562064.99,71.0,1.53,843.94
+New,169,61573.59,27.9,1.0,364.34

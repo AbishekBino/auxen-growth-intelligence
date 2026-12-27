@@ -1,0 +1,7 @@
+kpi,label,value,n,as_of
+net_revenue_gbp,Net revenue (GBP),18942645.83,39536,2011-12-09
+orders,Orders,39536.0,39536,2011-12-09
+active_customers,Active customers,5853.0,5853,2011-12-09
+aov_gbp,Average order value (GBP),497.25,39536,2011-12-09
+return_rate_pct,Return rate (%),3.6,39536,2011-12-09
+repeat_customer_rate_pct,Repeat customer rate (%),72.3,5853,2011-12-09

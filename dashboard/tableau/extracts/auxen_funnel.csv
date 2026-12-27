@@ -1,0 +1,5 @@
+stage_order,stage,leads,share_of_leads_pct
+1,Lead,28,100.0
+2,Qualified,0,0.0
+3,Proposal sent,0,0.0
+4,Won,10,35.7

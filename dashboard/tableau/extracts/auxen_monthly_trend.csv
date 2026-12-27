@@ -1,0 +1,5 @@
+month,leads,qualified,won,lost,decided,decided_win_rate_pct,cohort_revenue_inr,revenue_hidden_small_n,sufficient_n
+2026-07-01,8,0,4,4,8,50.0,28000.0,False,False
+2026-08-01,8,0,3,5,8,37.5,22000.0,False,False
+2026-09-01,6,0,2,2,4,50.0,,True,False
+2026-10-01,6,0,1,1,2,50.0,,True,False
