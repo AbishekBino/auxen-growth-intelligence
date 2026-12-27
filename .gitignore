@@ -14,3 +14,4 @@ excel/*.xlsx
 excel/auxen_leads_clean.csv
 *.pbix
 dashboard/powerbi_auxen/pbi_card_values.csv
+dashboard/powerbi_retail/pbi_card_values.csv

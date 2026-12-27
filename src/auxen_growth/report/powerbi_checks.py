@@ -4,6 +4,9 @@
     python -m auxen_growth.report.powerbi_checks compare FILE.csv    # compare the CSV exported from Power BI with SQL (R-08)
     python -m auxen_growth.report.powerbi_checks dax                 # check measures.dax: names, tables, columns
 
+Put the word retail first to check the Retail report instead (dashboard/powerbi_retail):
+    python -m auxen_growth.report.powerbi_checks retail expected | dax | compare FILE.csv
+
 The owner builds the .pbix. This module never opens it; it checks the text (DAX) and the numbers the owner exports.
 """
 import csv
@@ -22,8 +25,18 @@ from . import snapshot
 log = logging.getLogger("auxen_growth")
 
 AUXEN_DIR = ROOT / "dashboard" / "powerbi_auxen"
+RETAIL_DIR = ROOT / "dashboard" / "powerbi_retail"
+SCOPE_DIRS = {"auxen": AUXEN_DIR, "retail": RETAIL_DIR}
+# Retail repeat customers: customers with 2 or more non-return invoices, out of customers with at least 1 (the KPI dictionary definition).
+REPEAT_SQL = """
+WITH per AS (
+  SELECT customer_key, COUNT(DISTINCT invoice_no) AS invoices
+  FROM mart.fact_sales_line WHERE NOT is_return AND customer_key IS NOT NULL GROUP BY customer_key
+)
+SELECT COUNT(*) AS customers, COUNT(*) FILTER (WHERE invoices >= 2) AS repeaters FROM per
+"""
 TOLERANCE = 0.05                      # largest difference that still counts as a match (rounding)
-COLUMN_REF = re.compile(r"\b((?:fact|dim)_\w+|v_\w+)\[(\w+)\]")
+COLUMN_REF = re.compile(r"\b((?:fact|dim)_\w+|v_\w+|forecast_chart|backtest_metrics)\[(\w+)\]")
 MEASURE_REF = re.compile(r"(?<![\w\]])\[([^\]]+)\]")
 
 
@@ -47,12 +60,17 @@ def parse_measures(dax_text: str) -> dict[str, str]:
     return out
 
 
-def warehouse_columns() -> dict[str, set[str]]:
+def warehouse_columns(scope: str = "auxen") -> dict[str, set[str]]:
+    """Tables and columns a measure may use. For retail this also includes the two CSV files of the forecast page."""
     with db.get_engine().connect() as conn:
         rows = conn.execute(text("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'mart'")).all()
     out: dict[str, set[str]] = {}
     for table, column in rows:
         out.setdefault(table, set()).add(column)
+    if scope == "retail":
+        from . import powerbi_forecast as pf
+        out["forecast_chart"] = set(pf.CHART_COLUMNS)
+        out["backtest_metrics"] = set(pf.METRIC_COLUMNS)
     return out
 
 
@@ -72,18 +90,26 @@ def check_dax(dax_text: str, columns: dict[str, set[str]], extra_measures: tuple
         for ref in MEASURE_REF.findall(re.sub(COLUMN_REF, "", expr)):
             if ref not in measures and ref not in extra_measures:
                 problems.append(f"{name}: [{ref}] is not a defined measure")
-    return DaxCheck(list(measures), problems)
+    return DaxCheck(list(measures), list(dict.fromkeys(problems)))
 
 
 def expected_values(scope: str = "auxen") -> dict[str, tuple]:
     """{kpi: (value, n)} straight from the warehouse, the numbers a Power BI card should show. Same SQL as the snapshot step."""
-    if scope != "auxen":
-        raise ValueError(f"scope {scope!r} is not available yet")
+    if scope not in SCOPE_DIRS:
+        raise ValueError(f"scope {scope!r} is not known")
+    needed = "mart.fact_lead" if scope == "auxen" else "mart.v_retail_kpis"
     with db.get_engine().connect() as conn:
-        if conn.execute(text("SELECT to_regclass('mart.fact_lead')")).scalar() is None:
-            raise RuntimeError("the warehouse is not built; run build-marts first")
-        row = conn.execute(text(snapshot.AUXEN_SQL)).mappings().one()
-    return {k: (v, n) for k, v, n in snapshot.auxen_rows(row)}
+        if conn.execute(text("SELECT to_regclass(:n)"), {"n": needed}).scalar() is None:
+            raise RuntimeError("the warehouse is not built" + ("" if scope == "auxen" else " or the retail file is not loaded")
+                               + "; run build-marts first")
+        if scope == "auxen":
+            row = conn.execute(text(snapshot.AUXEN_SQL)).mappings().one()
+            return {k: (v, n) for k, v, n in snapshot.auxen_rows(row)}
+        row = conn.execute(text(snapshot.RETAIL_SQL)).mappings().one()
+        rep = conn.execute(text(REPEAT_SQL)).mappings().one()
+    out = {k: (v, n) for k, v, n in snapshot.retail_rows(row)}
+    out["repeat_customer_rate_pct"] = (snapshot._pct(rep["repeaters"], rep["customers"]), rep["customers"])
+    return out
 
 
 def compare(csv_path: Path, expected: dict[str, tuple]) -> list[tuple[str, object, object, str]]:
@@ -117,20 +143,24 @@ def compare(csv_path: Path, expected: dict[str, tuple]) -> list[tuple[str, objec
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    argv = sys.argv[1:] if argv is None else argv
+    argv = list(sys.argv[1:] if argv is None else argv)
+    scope = "auxen"
+    if argv and argv[0] in SCOPE_DIRS:
+        scope = argv.pop(0)
+    folder = SCOPE_DIRS[scope]
     command = argv[0] if argv else "expected"
     if command == "dax":
-        result = check_dax((AUXEN_DIR / "measures.dax").read_text(encoding="utf-8"), warehouse_columns())
+        result = check_dax((folder / "measures.dax").read_text(encoding="utf-8"), warehouse_columns(scope))
         for p in result.problems:
             print("PROBLEM ", p)
         print(f"{len(result.measures)} measure(s) checked, {len(result.problems)} problem(s)")
         return 1 if result.problems else 0
-    values = expected_values()
+    values = expected_values(scope)
     if command == "expected":
         print(f"{'kpi':28} {'sql value':>14} {'n':>8}")
         for kpi, (value, n) in values.items():
             print(f"{kpi:28} {'n/a' if value is None else value:>14} {n:>8}")
-        out = AUXEN_DIR / "expected_values.csv"
+        out = folder / "expected_values.csv"
         with open(out, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(["kpi", "value", "n"])

@@ -1,0 +1,13 @@
+-- Calculated table "Export Cards" for the Retail report: the headline numbers in one place, named like mart.kpi_snapshot.
+-- Modeling > New table, paste this block. It has no filters, so it shows the all-data totals. Rates are percent with one decimal.
+-- Show it in a table visual on a hidden page and use "Export data" to save pbi_card_values.csv (BUILD_GUIDE.md, section 9).
+-- Then run: python -m auxen_growth.report.powerbi_checks retail compare dashboard\powerbi_retail\pbi_card_values.csv
+
+Export Cards = UNION(
+    ROW("kpi", "net_revenue_gbp", "value", ROUND([Net Revenue], 2)),
+    ROW("kpi", "orders", "value", [Orders]),
+    ROW("kpi", "active_customers", "value", [Active Customers]),
+    ROW("kpi", "aov_gbp", "value", ROUND([AOV], 2)),
+    ROW("kpi", "return_rate_pct", "value", ROUND(100 * [Return Rate %], 1)),
+    ROW("kpi", "repeat_customer_rate_pct", "value", ROUND(100 * [Repeat Customer Rate], 1))
+)

@@ -1,0 +1,72 @@
+-- Auxen Growth Intelligence: Power BI measures (report 2: Retail, public UCI online retail data, money in GBP).
+-- Create them in Power BI Desktop: Modeling > New measure, one block at a time (the part after the "--" comments).
+-- Tables (import mode): fact_sales_line, dim_date (marked date table), dim_country, v_retail_* views, and two CSV files for the forecast page.
+-- Definitions equal mart.v_retail_kpis and docs/kpi_dictionary.md. Returns are negative lines, so Net Revenue = sales + returns.
+
+-- ---------- Core ----------
+Net Revenue = SUM(fact_sales_line[line_amount])
+
+Gross Sales = CALCULATE(SUM(fact_sales_line[line_amount]), fact_sales_line[is_return] = FALSE())
+
+Returns Value = -CALCULATE(SUM(fact_sales_line[line_amount]), fact_sales_line[is_return] = TRUE())
+
+Return Rate % = DIVIDE([Returns Value], [Gross Sales])
+
+Orders = CALCULATE(DISTINCTCOUNT(fact_sales_line[invoice_no]), fact_sales_line[is_return] = FALSE())
+
+AOV = DIVIDE([Gross Sales], [Orders])
+
+-- DISTINCTCOUNTNOBLANK on purpose: guest orders have no customer and must not count as a customer.
+Active Customers = CALCULATE(DISTINCTCOUNTNOBLANK(fact_sales_line[customer_key]), fact_sales_line[is_return] = FALSE())
+
+Repeat Customers = COUNTROWS(FILTER(FILTER(VALUES(fact_sales_line[customer_key]), NOT ISBLANK(fact_sales_line[customer_key])), CALCULATE(DISTINCTCOUNT(fact_sales_line[invoice_no]), fact_sales_line[is_return] = FALSE()) >= 2))
+
+Repeat Customer Rate = DIVIDE([Repeat Customers], [Active Customers])
+
+-- ---------- Dates (from the data, never TODAY()) ----------
+Last Sales Date = CALCULATE(MAX(dim_date[date_value]), FILTER(ALL(dim_date), CALCULATE(COUNTROWS(fact_sales_line)) > 0))
+
+-- 1 when the month on the axis is fully covered by the data, 0 for the last month if the data stops part way through it.
+Month Is Complete = VAR m = MAX(dim_date[month_start]) RETURN IF(EOMONTH(m, 0) <= [Last Sales Date], 1, 0)
+
+-- ---------- Time intelligence (retail has 24 months, so MoM, YoY, YTD and rolling 3M are all valid here) ----------
+-- dim_date runs to 2030, so every measure returns blank for months with no sales, and for a partial month where a comparison would mislead.
+Revenue Prior Month = CALCULATE([Net Revenue], DATEADD(dim_date[date_value], -1, MONTH))
+
+Revenue MoM % = IF(ISBLANK([Net Revenue]) || [Month Is Complete] = 0, BLANK(), DIVIDE([Net Revenue] - [Revenue Prior Month], [Revenue Prior Month]))
+
+Revenue Prior Year = CALCULATE([Net Revenue], SAMEPERIODLASTYEAR(dim_date[date_value]))
+
+Revenue YoY % = IF(ISBLANK([Net Revenue]) || [Month Is Complete] = 0, BLANK(), DIVIDE([Net Revenue] - [Revenue Prior Year], [Revenue Prior Year]))
+
+-- Calendar-year YTD (the retail data is a UK business, so no April financial year as on the Auxen report).
+Revenue YTD = IF(ISBLANK([Net Revenue]), BLANK(), TOTALYTD([Net Revenue], dim_date[date_value]))
+
+Revenue Rolling 3M = IF(ISBLANK([Net Revenue]) || [Month Is Complete] = 0, BLANK(), CALCULATE([Net Revenue], DATESINPERIOD(dim_date[date_value], MAX(dim_date[date_value]), -3, MONTH)))
+
+-- ---------- Cohorts (view v_retail_cohort_retention, one row per cohort month and month index) ----------
+-- Retained customers divided by cohort size. A cohort month with no returning customer has no row, so its cell is blank, not 0.
+Cohort Retention % = DIVIDE(SUM(v_retail_cohort_retention[active_customers]), SUMX(SUMMARIZE(v_retail_cohort_retention, v_retail_cohort_retention[cohort_month], v_retail_cohort_retention[cohort_size]), v_retail_cohort_retention[cohort_size]))
+
+-- ---------- RFM (view v_retail_rfm_segments) ----------
+Segment Customers = SUM(v_retail_rfm_segments[customers])
+
+Segment Revenue = SUM(v_retail_rfm_segments[revenue])
+
+-- Keep the number equal to rfm_min_clients in config/gates.yaml (a test checks this).
+RFM Gate = IF([Segment Customers] >= 100, "OK", "Insufficient n")
+
+-- ---------- Forecast page (two CSV files written by python -m auxen_growth.report.powerbi_forecast) ----------
+Actual Revenue = SUM(forecast_chart[actual])
+
+Forecast Revenue = SUM(forecast_chart[forecast])
+
+Forecast Low = SUM(forecast_chart[low])
+
+Forecast High = SUM(forecast_chart[high])
+
+Baseline Forecast = SUM(forecast_chart[baseline_forecast])
+
+Backtest sMAPE % = MINX(FILTER(backtest_metrics, backtest_metrics[recommended] = TRUE()), backtest_metrics[smape])
+
+Backtest MAE GBP = MINX(FILTER(backtest_metrics, backtest_metrics[recommended] = TRUE()), backtest_metrics[mae])

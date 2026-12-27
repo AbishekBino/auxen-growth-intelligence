@@ -35,11 +35,12 @@ KPI Tree Gap = [KPI Tree Check] - [Cohort Revenue INR]
 Median Days to Close = MEDIANX(FILTER(fact_lead, fact_lead[outcome] = "won"), fact_lead[days_to_close])
 
 -- ---------- Time intelligence (valid on Auxen: month on month and rolling 3 months only; year on year needs 13+ months) ----------
+-- dim_date runs to 2030, so each measure returns blank for months with no leads (else future months would show a value).
 Leads Prior Month = CALCULATE([Leads], DATEADD(dim_date[date_value], -1, MONTH))
 
-Leads MoM % = DIVIDE([Leads] - [Leads Prior Month], [Leads Prior Month])
+Leads MoM % = IF(ISBLANK([Leads]), BLANK(), DIVIDE([Leads] - [Leads Prior Month], [Leads Prior Month]))
 
-Leads Rolling 3M = CALCULATE([Leads], DATESINPERIOD(dim_date[date_value], MAX(dim_date[date_value]), -3, MONTH))
+Leads Rolling 3M = IF(ISBLANK([Leads]), BLANK(), CALCULATE([Leads], DATESINPERIOD(dim_date[date_value], MAX(dim_date[date_value]), -3, MONTH)))
 
 -- ---------- "What changed vs the prior 28 days" (ignores the date slicer; uses Reference Date) ----------
 Leads Last 28 Days = VAR ref = [Reference Date] RETURN CALCULATE([Leads], REMOVEFILTERS(dim_date), fact_lead[created_date] > ref - 28, fact_lead[created_date] <= ref)

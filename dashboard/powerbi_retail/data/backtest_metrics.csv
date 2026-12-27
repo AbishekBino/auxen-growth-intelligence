@@ -1,0 +1,6 @@
+model,model_label,mae,smape,scored_points,folds,fit_failures,is_baseline,recommended
+seasonal_naive,Seasonal naive (same month last year),84420.11,11.82,21,7,0,True,True
+sarima_diff,"SARIMA(0,1,0)(0,1,0,12)",103584.27,15.32,21,7,0,False,False
+mean,Mean of all months,145432.97,17.45,21,7,0,True,False
+ets_damped,"ETS, damped trend (no seasonality)",166938.38,20.24,21,7,0,False,False
+sarima_ar1,"SARIMA(1,0,0)(0,1,0,12) with constant",458005.24,55.86,21,7,0,False,False
