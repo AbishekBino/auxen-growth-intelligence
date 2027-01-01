@@ -84,3 +84,10 @@ A module shows "insufficient data" instead of numbers when its gate fails.
 - Recency in `mart.retail_rfm` uses the customer's last date on ANY line, returns included. Frequency and money ignore returns. Kept as built; the pandas cross-check (`analytics/rfm.py`) copies this rule and matches the SQL on all 5,853 customers.
 
 Pivot tables and charts were built in a spreadsheet app without slicers or Power Query. The monthly MIS was built in Power BI Desktop.
+
+## Hosted dashboard
+
+Tableau Public: [Auxen Growth Intelligence: Executive Dashboards]## Hosted dashboard
+
+Tableau Public: [Auxen Growth Intelligence: Executive Dashboards]
+https://public.tableau.com/app/profile/abishek.bino/viz/Auxen_Growth_Executive/AuxenGrowthExecutive
